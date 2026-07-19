@@ -27,22 +27,30 @@ app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 
 
+// Serve React frontend as static files
+app.use(express.static(path.join(__dirname, 'nagarseva-frontend/dist')));
+
 // Routes
 app.use('/api', reportRoutes);
 app.use('/api', clusterRoutes);
 app.use('/api', localityRoutes);
+
+// Root route - serve index.html explicitly
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'nagarseva-frontend/dist/index.html'));
+});
 
 // Health check endpoint
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// 404 handler
+// Catch-all: serve React app for all non-API routes (enables React Router)
 app.use((req, res) => {
-  res.status(404).json({ error: 'Endpoint not found' });
+  res.sendFile(path.join(__dirname, 'nagarseva-frontend/dist/index.html'));
 });
 
-// Error handler
+// Error handler (last)
 app.use((err, req, res, next) => {
   console.error('Unhandled error:', err);
   res.status(500).json({ error: 'Internal server error' });
