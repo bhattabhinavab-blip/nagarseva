@@ -1,56 +1,49 @@
 const { getDatabase } = require('./database');
 
 class Ticket {
-  static create(clusterId, category, authority, channel) {
-    return new Promise((resolve, reject) => {
-      const db = getDatabase();
-      db.run(
-        `INSERT INTO tickets (cluster_id, category, authority, channel, status)
-         VALUES (?, ?, ?, ?, 'open')`,
-        [clusterId, category, authority, channel],
-        function (err) {
-          if (err) reject(err);
-          else {
-            resolve({
-              id: this.lastID,
-              cluster_id: clusterId,
-              category,
-              authority,
-              channel,
-              status: 'open'
-            });
-          }
-        }
-      );
-    });
+  static create(userId, localityId, category, description, latitude, longitude) {
+    const db = getDatabase();
+    const stmt = db.prepare(
+      'INSERT INTO tickets (userId, localityId, category, description, latitude, longitude) VALUES (?, ?, ?, ?, ?, ?)'
+    );
+    const result = stmt.run(userId, localityId, category, description, latitude, longitude);
+    return { id: result.lastInsertRowid, userId, localityId, category, description, latitude, longitude, status: 'open' };
   }
 
-  static findByClusterId(clusterId) {
-    return new Promise((resolve, reject) => {
-      const db = getDatabase();
-      db.get(
-        `SELECT * FROM tickets WHERE cluster_id = ?`,
-        [clusterId],
-        (err, row) => {
-          if (err) reject(err);
-          else resolve(row);
-        }
-      );
-    });
+  static findAll() {
+    const db = getDatabase();
+    const stmt = db.prepare('SELECT * FROM tickets');
+    return stmt.all();
   }
 
   static findById(id) {
-    return new Promise((resolve, reject) => {
-      const db = getDatabase();
-      db.get(
-        `SELECT * FROM tickets WHERE id = ?`,
-        [id],
-        (err, row) => {
-          if (err) reject(err);
-          else resolve(row);
-        }
-      );
-    });
+    const db = getDatabase();
+    const stmt = db.prepare('SELECT * FROM tickets WHERE id = ?');
+    return stmt.get(id);
+  }
+
+  static findByLocalityId(localityId) {
+    const db = getDatabase();
+    const stmt = db.prepare('SELECT * FROM tickets WHERE localityId = ?');
+    return stmt.all(localityId);
+  }
+
+  static findByUserId(userId) {
+    const db = getDatabase();
+    const stmt = db.prepare('SELECT * FROM tickets WHERE userId = ?');
+    return stmt.all(userId);
+  }
+
+  static updateStatus(id, status) {
+    const db = getDatabase();
+    const stmt = db.prepare('UPDATE tickets SET status = ? WHERE id = ?');
+    stmt.run(status, id);
+  }
+
+  static findByCategory(category) {
+    const db = getDatabase();
+    const stmt = db.prepare('SELECT * FROM tickets WHERE category = ?');
+    return stmt.all(category);
   }
 }
 

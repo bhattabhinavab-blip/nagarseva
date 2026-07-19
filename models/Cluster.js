@@ -1,77 +1,47 @@
 const { getDatabase } = require('./database');
 
 class Cluster {
-  static create(localityId, category, description, latitude, longitude) {
-    return new Promise((resolve, reject) => {
-      const db = getDatabase();
-      db.run(
-        `INSERT INTO clusters (locality_id, category, description, latitude, longitude, corroboration_count)
-         VALUES (?, ?, ?, ?, ?, 1)`,
-        [localityId, category, description, latitude, longitude],
-        function (err) {
-          if (err) reject(err);
-          else {
-            resolve({
-              id: this.lastID,
-              locality_id: localityId,
-              category,
-              description,
-              latitude,
-              longitude,
-              corroboration_count: 1
-            });
-          }
-        }
-      );
-    });
+  static create(ticketId, duplicateOf = null) {
+    const db = getDatabase();
+    const stmt = db.prepare('INSERT INTO clusters (ticketId, duplicateOf) VALUES (?, ?)');
+    const result = stmt.run(ticketId, duplicateOf);
+    return { id: result.lastInsertRowid, ticketId, duplicateOf };
   }
 
-  static findByLocalityId(localityId) {
-    return new Promise((resolve, reject) => {
-      const db = getDatabase();
-      db.all(
-        `SELECT * FROM clusters 
-         WHERE locality_id = ? 
-         ORDER BY (corroboration_count * julianday('now') - julianday(created_at)) DESC`,
-        [localityId],
-        (err, rows) => {
-          if (err) reject(err);
-          else resolve(rows || []);
-        }
-      );
-    });
+  static findAll() {
+    const db = getDatabase();
+    const stmt = db.prepare('SELECT * FROM clusters');
+    return stmt.all();
   }
 
   static findById(id) {
-    return new Promise((resolve, reject) => {
-      const db = getDatabase();
-      db.get(
-        `SELECT * FROM clusters WHERE id = ?`,
-        [id],
-        (err, row) => {
-          if (err) reject(err);
-          else resolve(row);
-        }
-      );
-    });
+    const db = getDatabase();
+    const stmt = db.prepare('SELECT * FROM clusters WHERE id = ?');
+    return stmt.get(id);
+  }
+
+  static findByTicketId(ticketId) {
+    const db = getDatabase();
+    const stmt = db.prepare('SELECT * FROM clusters WHERE ticketId = ?');
+    return stmt.get(ticketId);
   }
 
   static incrementCorroboration(id) {
-    return new Promise((resolve, reject) => {
-      const db = getDatabase();
-      db.run(
-        `UPDATE clusters 
-         SET corroboration_count = corroboration_count + 1, 
-             last_confirmed_at = CURRENT_TIMESTAMP,
-             updated_at = CURRENT_TIMESTAMP
-         WHERE id = ?`,
-        [id],
-        function (err) {
-          if (err) reject(err);
-          else resolve();
-        }
-      );
-    });
+    const db = getDatabase();
+    const stmt = db.prepare('UPDATE clusters SET corroborationCount = corroborationCount + 1 WHERE id = ?');
+    stmt.run(id);
+  }
+
+  static linkDuplicate(ticketId, duplicateOf) {
+    const db = getDatabase();
+    const stmt = db.prepare('UPDATE clusters SET duplicateOf = ? WHERE ticketId = ?');
+    stmt.run(duplicateOf, ticketId);
+  }
+
+  static findDuplicates(clusterId) {
+    const db = getDatabase();
+    const stmt = db.prepare('SELECT * FROM clusters WHERE duplicateOf = ?');
+    return stmt.all(clusterId);
   }
 }
 

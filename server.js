@@ -4,7 +4,7 @@ const path = require('path');
 require('dotenv').config();
 
 const { initializeSchema } = require('./models/database');
-const { seedData } = require('./seed/seedData');
+const seedData = require('./seed/seedData');
 
 const reportRoutes = require('./routes/reports');
 const clusterRoutes = require('./routes/clusters');

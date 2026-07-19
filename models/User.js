@@ -1,46 +1,35 @@
 const { getDatabase } = require('./database');
 
 class User {
-  static create(phone, localityId) {
-    return new Promise((resolve, reject) => {
-      const db = getDatabase();
-      db.run(
-        `INSERT INTO users (phone, locality_id) VALUES (?, ?)`,
-        [phone, localityId],
-        function (err) {
-          if (err) reject(err);
-          else resolve({ id: this.lastID, phone, locality_id: localityId });
-        }
-      );
-    });
+  static create(username, email) {
+    const db = getDatabase();
+    const stmt = db.prepare('INSERT INTO users (username, email) VALUES (?, ?)');
+    const result = stmt.run(username, email);
+    return { id: result.lastInsertRowid, username, email };
+  }
+
+  static findAll() {
+    const db = getDatabase();
+    const stmt = db.prepare('SELECT * FROM users');
+    return stmt.all();
   }
 
   static findById(id) {
-    return new Promise((resolve, reject) => {
-      const db = getDatabase();
-      db.get(
-        `SELECT * FROM users WHERE id = ?`,
-        [id],
-        (err, row) => {
-          if (err) reject(err);
-          else resolve(row);
-        }
-      );
-    });
+    const db = getDatabase();
+    const stmt = db.prepare('SELECT * FROM users WHERE id = ?');
+    return stmt.get(id);
   }
 
-  static findByPhone(phone) {
-    return new Promise((resolve, reject) => {
-      const db = getDatabase();
-      db.get(
-        `SELECT * FROM users WHERE phone = ?`,
-        [phone],
-        (err, row) => {
-          if (err) reject(err);
-          else resolve(row);
-        }
-      );
-    });
+  static findByUsername(username) {
+    const db = getDatabase();
+    const stmt = db.prepare('SELECT * FROM users WHERE username = ?');
+    return stmt.get(username);
+  }
+
+  static findByEmail(email) {
+    const db = getDatabase();
+    const stmt = db.prepare('SELECT * FROM users WHERE email = ?');
+    return stmt.get(email);
   }
 }
 

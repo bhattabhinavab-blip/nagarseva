@@ -2,44 +2,37 @@ const { getDatabase } = require('./database');
 
 class Locality {
   static create(name, latitude, longitude) {
-    return new Promise((resolve, reject) => {
-      const db = getDatabase();
-      db.run(
-        `INSERT INTO localities (name, latitude, longitude) VALUES (?, ?, ?)`,
-        [name, latitude, longitude],
-        function (err) {
-          if (err) reject(err);
-          else resolve({ id: this.lastID, name, latitude, longitude });
-        }
-      );
-    });
+    const db = getDatabase();
+    const stmt = db.prepare('INSERT INTO localities (name, latitude, longitude) VALUES (?, ?, ?)');
+    const result = stmt.run(name, latitude, longitude);
+    return { id: result.lastInsertRowid, name, latitude, longitude };
   }
 
   static findAll() {
-    return new Promise((resolve, reject) => {
-      const db = getDatabase();
-      db.all(
-        `SELECT * FROM localities ORDER BY name ASC`,
-        (err, rows) => {
-          if (err) reject(err);
-          else resolve(rows || []);
-        }
-      );
-    });
+    const db = getDatabase();
+    const stmt = db.prepare('SELECT * FROM localities');
+    return stmt.all();
   }
 
   static findById(id) {
-    return new Promise((resolve, reject) => {
-      const db = getDatabase();
-      db.get(
-        `SELECT * FROM localities WHERE id = ?`,
-        [id],
-        (err, row) => {
-          if (err) reject(err);
-          else resolve(row);
-        }
-      );
-    });
+    const db = getDatabase();
+    const stmt = db.prepare('SELECT * FROM localities WHERE id = ?');
+    return stmt.get(id);
+  }
+
+  static findByName(name) {
+    const db = getDatabase();
+    const stmt = db.prepare('SELECT * FROM localities WHERE name = ?');
+    return stmt.get(name);
+  }
+
+  static findNearby(latitude, longitude, radiusKm = 1) {
+    const db = getDatabase();
+    const stmt = db.prepare(`
+      SELECT * FROM localities 
+      WHERE (6371 * acos(cos(radians(?)) * cos(radians(latitude)) * cos(radians(longitude) - radians(?)) + sin(radians(?)) * sin(radians(latitude)))) <= ?
+    `);
+    return stmt.all(latitude, longitude, latitude, radiusKm);
   }
 }
 
